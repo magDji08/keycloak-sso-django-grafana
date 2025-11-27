@@ -5,7 +5,7 @@
 {% block content %}
 <div class="container py-5">
     <div class="row justify-content-center">
-        <div class="col-lg-8">
+        <div class="col-lg-10">
             <!-- Header -->
             <div class="d-flex justify-content-between align-items-center mb-4 animate__animated animate__fadeInDown">
                 <div>
@@ -19,25 +19,51 @@
                 </a>
             </div>
             
+            <!-- Statistiques globales -->
+            <div class="row g-3 mb-4">
+                <div class="col-md-4 animate__animated animate__fadeInUp">
+                    <div class="card border-0 bg-primary text-white">
+                        <div class="card-body text-center py-3">
+                            <h3 class="mb-0 fw-bold">{{ categories|length }}</h3>
+                            <small>Catégorie{{ categories|length|pluralize }}</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 animate__animated animate__fadeInUp" style="animation-delay: 100ms;">
+                    <div class="card border-0 bg-warning text-dark">
+                        <div class="card-body text-center py-3">
+                            <h3 class="mb-0 fw-bold">{{ uncategorized_count }}</h3>
+                            <small>Sans catégorie</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4 animate__animated animate__fadeInUp" style="animation-delay: 200ms;">
+                    <div class="card border-0 bg-info text-white">
+                        <div class="card-body text-center py-3">
+                            <h3 class="mb-0 fw-bold">{{ total_tasks }}</h3>
+                            <small>Total tâches</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
             <!-- Liste des catégories -->
             <div class="row g-4">
                 {% for category in categories %}
-                <div class="col-md-6 animate__animated animate__fadeInUp" style="animation-delay: {{ forloop.counter0 }}00ms;">
-                    <div class="card h-100 category-card">
+                <div class="col-md-6 col-lg-4 animate__animated animate__fadeInUp" style="animation-delay: {{ forloop.counter0 }}00ms;">
+                    <div class="card h-100 category-card shadow-sm">
                         <div class="card-body">
-                            <div class="d-flex align-items-start">
+                            <div class="d-flex align-items-start mb-3">
                                 <div class="category-icon-large me-3" style="background: {{ category.color }}20; color: {{ category.color }};">
-                                    <i class="bi bi-{{ category.icon }}"></i>
+                                    <i class="bi {{ category.icon }}"></i>
                                 </div>
                                 <div class="flex-grow-1">
-                                    <h5 class="card-title mb-1">{{ category.name }}</h5>
-                                    <p class="text-muted small mb-2">
-                                        {{ category.task_set.count }} tâche{{ category.task_set.count|pluralize }}
-                                    </p>
-                                    <div class="progress" style="height: 6px; border-radius: 3px;">
-                                        {% with done=category.task_set.filter.done|length total=category.task_set.count %}
-                                        <div class="progress-bar" style="width: {% if total > 0 %}{% widthratio done total 100 %}{% else %}0{% endif %}%; background: {{ category.color }}; border-radius: 3px;"></div>
-                                        {% endwith %}
+                                    <h5 class="card-title mb-0 fw-bold">{{ category.name }}</h5>
+                                    <div class="d-flex gap-2 mt-1">
+                                        <span class="badge bg-primary">{{ category.task_count }} tâche{{ category.task_count|pluralize }}</span>
+                                        {% if category.done_count > 0 %}
+                                        <span class="badge bg-success">{{ category.done_count }} terminée{{ category.done_count|pluralize }}</span>
+                                        {% endif %}
                                     </div>
                                 </div>
                                 <div class="dropdown">
@@ -65,6 +91,25 @@
                                     </ul>
                                 </div>
                             </div>
+                            
+                            <!-- Barre de progression -->
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">Progression</small>
+                                    <small class="fw-bold" style="color: {{ category.color }};">{{ category.progress }}%</small>
+                                </div>
+                                <div class="progress" style="height: 8px; border-radius: 4px; background: #e9ecef;">
+                                    <div class="progress-bar" 
+                                         style="width: {{ category.progress }}%; background: {{ category.color }}; border-radius: 4px; transition: width 0.6s ease;">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Détails des tâches -->
+                            <div class="d-flex justify-content-between text-muted small">
+                                <span><i class="bi bi-hourglass-split me-1"></i>{{ category.pending_count }} en cours</span>
+                                <span><i class="bi bi-check-circle me-1"></i>{{ category.done_count }} terminée{{ category.done_count|pluralize }}</span>
+                            </div>
                         </div>
                         <div class="card-footer bg-transparent border-0 pt-0">
                             <a href="{% url 'task_list' %}?category={{ category.pk }}" class="btn btn-light btn-sm w-100">
@@ -74,18 +119,69 @@
                     </div>
                 </div>
                 {% empty %}
-                <div class="col-12">
-                    <div class="empty-state animate__animated animate__fadeIn">
-                        <i class="bi bi-folder2-open"></i>
-                        <h5>Aucune catégorie</h5>
-                        <p class="mb-3">Créez des catégories pour mieux organiser vos tâches</p>
-                        <a href="{% url 'category_add' %}" class="btn btn-primary">
-                            <i class="bi bi-plus-lg me-1"></i> Créer une catégorie
-                        </a>
+                <!-- Pas de catégories -->
+                {% endfor %}
+                
+                <!-- Catégorie "Sans catégorie" si des tâches existent -->
+                {% if uncategorized_count > 0 %}
+                <div class="col-md-6 col-lg-4 animate__animated animate__fadeInUp">
+                    <div class="card h-100 category-card shadow-sm border-warning">
+                        <div class="card-body">
+                            <div class="d-flex align-items-start mb-3">
+                                <div class="category-icon-large me-3" style="background: #ffc10720; color: #ffc107;">
+                                    <i class="bi bi-inbox"></i>
+                                </div>
+                                <div class="flex-grow-1">
+                                    <h5 class="card-title mb-0 fw-bold">Sans catégorie</h5>
+                                    <div class="d-flex gap-2 mt-1">
+                                        <span class="badge bg-warning text-dark">{{ uncategorized_count }} tâche{{ uncategorized_count|pluralize }}</span>
+                                        {% if uncategorized_done > 0 %}
+                                        <span class="badge bg-success">{{ uncategorized_done }} terminée{{ uncategorized_done|pluralize }}</span>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Barre de progression -->
+                            <div class="mb-2">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <small class="text-muted">Progression</small>
+                                    <small class="fw-bold text-warning">{{ uncategorized_progress }}%</small>
+                                </div>
+                                <div class="progress" style="height: 8px; border-radius: 4px; background: #e9ecef;">
+                                    <div class="progress-bar bg-warning" 
+                                         style="width: {{ uncategorized_progress }}%; border-radius: 4px; transition: width 0.6s ease;">
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Détails -->
+                            <div class="d-flex justify-content-between text-muted small">
+                                <span><i class="bi bi-hourglass-split me-1"></i>{{ uncategorized_pending }} en cours</span>
+                                <span><i class="bi bi-check-circle me-1"></i>{{ uncategorized_done }} terminée{{ uncategorized_done|pluralize }}</span>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-0 pt-0">
+                            <a href="{% url 'task_list' %}" class="btn btn-outline-warning btn-sm w-100">
+                                <i class="bi bi-arrow-right me-1"></i> Voir les tâches
+                            </a>
+                        </div>
                     </div>
                 </div>
-                {% endfor %}
+                {% endif %}
             </div>
+            
+            <!-- État vide -->
+            {% if not categories and uncategorized_count == 0 %}
+            <div class="empty-state animate__animated animate__fadeIn">
+                <i class="bi bi-folder2-open"></i>
+                <h5>Aucune catégorie</h5>
+                <p class="mb-3">Créez des catégories pour mieux organiser vos tâches</p>
+                <a href="{% url 'category_add' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i> Créer une catégorie
+                </a>
+            </div>
+            {% endif %}
             
             <!-- Retour -->
             <div class="mt-4 text-center">
@@ -102,7 +198,7 @@
 <style>
     .category-card {
         transition: all 0.3s ease;
-        border: none;
+        border-radius: 16px;
     }
     
     .category-card:hover {
@@ -119,6 +215,22 @@
         justify-content: center;
         font-size: 1.5rem;
         flex-shrink: 0;
+    }
+    
+    .badge {
+        font-weight: 500;
+        padding: 0.35em 0.65em;
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+    }
+    
+    .empty-state i {
+        font-size: 4rem;
+        color: #cbd5e1;
+        margin-bottom: 1rem;
     }
 </style>
 {% endblock %}

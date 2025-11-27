@@ -217,19 +217,38 @@ def task_delete(request, pk):
 @login_required
 def category_list(request):
     """
-    Liste des catégories de l'utilisateur.
+    Liste des catégories de l'utilisateur avec comptage des tâches.
     """
     categories = Category.objects.filter(user=request.user)
     
-    # Compter les tâches par catégorie
+    # Enrichir chaque catégorie avec les compteurs de tâches
+    categories_with_stats = []
     for cat in categories:
-        cat.task_count = Task.objects.filter(user=request.user, category=cat).count()
+        cat_tasks = Task.objects.filter(user=request.user, category=cat)
+        cat.task_count = cat_tasks.count()
+        cat.done_count = cat_tasks.filter(done=True).count()
+        cat.pending_count = cat_tasks.filter(done=False).count()
+        # Calcul du pourcentage de progression
+        cat.progress = int((cat.done_count / cat.task_count * 100) if cat.task_count > 0 else 0)
+        categories_with_stats.append(cat)
     
-    uncategorized_count = Task.objects.filter(user=request.user, category__isnull=True).count()
+    # Tâches sans catégorie
+    uncategorized_tasks = Task.objects.filter(user=request.user, category__isnull=True)
+    uncategorized_count = uncategorized_tasks.count()
+    uncategorized_done = uncategorized_tasks.filter(done=True).count()
+    uncategorized_pending = uncategorized_count - uncategorized_done
+    uncategorized_progress = int((uncategorized_done / uncategorized_count * 100) if uncategorized_count > 0 else 0)
+    
+    # Total des tâches
+    total_tasks = sum(cat.task_count for cat in categories_with_stats) + uncategorized_count
     
     return render(request, 'tasks/category_list.html', {
-        'categories': categories,
+        'categories': categories_with_stats,
         'uncategorized_count': uncategorized_count,
+        'uncategorized_done': uncategorized_done,
+        'uncategorized_pending': uncategorized_pending,
+        'uncategorized_progress': uncategorized_progress,
+        'total_tasks': total_tasks,
     })
 
 
