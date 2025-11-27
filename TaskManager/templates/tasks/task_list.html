@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block title %}Mes Tâches - TaskManager{% endblock %}
+
+{% block content %}
+<div class="container py-4">
+    <div class="row">
+        <!-- Sidebar Catégories -->
+        <div class="col-lg-3 mb-4">
+            <div class="card animate__animated animate__fadeInLeft">
+                <div class="card-body">
+                    <h6 class="text-uppercase text-muted fw-bold mb-3">
+                        <i class="bi bi-folder2 me-2"></i>Catégories
+                    </h6>
+                    
+                    <a href="{% url 'task_list' %}" class="sidebar-category {% if not current_category %}active{% endif %}">
+                        <span class="category-icon" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">
+                            <i class="bi bi-grid"></i>
+                        </span>
+                        <span>Toutes</span>
+                        <span class="category-count">{{ total_tasks }}</span>
+                    </a>
+                    
+                    {% for cat in categories %}
+                    <a href="?category={{ cat.id }}" class="sidebar-category {% if current_category == cat.id %}active{% endif %}">
+                        <span class="category-icon" style="background: {{ cat.color }}20; color: {{ cat.color }};">
+                            <i class="bi bi-{{ cat.icon }}"></i>
+                        </span>
+                        <span>{{ cat.name }}</span>
+                        <span class="category-count">{{ cat.task_set.count }}</span>
+                    </a>
+                    {% empty %}
+                    <p class="text-muted small mb-3">Aucune catégorie</p>
+                    {% endfor %}
+                    
+                    <a href="{% url 'category_add' %}" class="btn btn-outline-primary btn-sm w-100 mt-3">
+                        <i class="bi bi-plus-lg me-1"></i> Nouvelle catégorie
+                    </a>
+                </div>
+            </div>
+            
+            <!-- Statistiques -->
+            <div class="card mt-4 animate__animated animate__fadeInLeft animate__delay-1s">
+                <div class="card-body">
+                    <h6 class="text-uppercase text-muted fw-bold mb-3">
+                        <i class="bi bi-bar-chart me-2"></i>Statistiques
+                    </h6>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Terminées</span>
+                        <span class="fw-bold text-success">{{ completed_tasks }}</span>
+                    </div>
+                    <div class="progress mb-3" style="height: 8px; border-radius: 4px;">
+                        <div class="progress-bar bg-success" style="width: {% widthratio completed_tasks total_tasks 100 %}%; border-radius: 4px;"></div>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">En cours</span>
+                        <span class="fw-bold text-warning">{{ pending_tasks }}</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">En retard</span>
+                        <span class="fw-bold text-danger">{{ overdue_tasks }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Liste principale -->
+        <div class="col-lg-9">
+            <!-- Header -->
+            <div class="d-flex justify-content-between align-items-center mb-4 animate__animated animate__fadeInDown">
+                <div>
+                    <h2 class="mb-1 fw-bold">
+                        {% if current_category %}
+                            <i class="bi bi-folder me-2"></i>{{ current_category_name }}
+                        {% else %}
+                            <i class="bi bi-list-check me-2"></i>Toutes les tâches
+                        {% endif %}
+                    </h2>
+                    <p class="text-muted mb-0">{{ total_tasks }} tâche{{ total_tasks|pluralize }} au total</p>
+                </div>
+                <a href="{% url 'task_add' %}" class="btn btn-primary">
+                    <i class="bi bi-plus-lg me-1"></i> Nouvelle Tâche
+                </a>
+            </div>
+            
+            <!-- Quick Add -->
+            <form id="quick-add-form" class="quick-add-form animate__animated animate__fadeInUp">
+                {% csrf_token %}
+                <div class="d-flex gap-2">
+                    <input type="text" name="title" class="form-control border-0 shadow-none" 
+                           placeholder="Ajouter une tâche rapidement..." required>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-plus-lg"></i>
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Filtres -->
+            <div class="filters-section animate__animated animate__fadeInUp animate__delay-1s">
+                <div class="d-flex flex-wrap gap-2 align-items-center">
+                    <span class="text-muted small me-2"><i class="bi bi-funnel me-1"></i>Filtrer :</span>
+                    
+                    <!-- Filtre Statut -->
+                    <div class="btn-group">
+                        <a href="?{% if current_category %}category={{ current_category }}&{% endif %}priority={{ current_priority }}&search={{ current_search }}" 
+                           class="filter-btn {% if current_status == '' %}active{% endif %}">Toutes</a>
+                        <a href="?status=pending{% if current_category %}&category={{ current_category }}{% endif %}&priority={{ current_priority }}&search={{ current_search }}" 
+                           class="filter-btn {% if current_status == 'pending' %}active{% endif %}">En cours</a>
+                        <a href="?status=done{% if current_category %}&category={{ current_category }}{% endif %}&priority={{ current_priority }}&search={{ current_search }}" 
+                           class="filter-btn {% if current_status == 'done' %}active{% endif %}">Terminées</a>
+                        <a href="?status=overdue{% if current_category %}&category={{ current_category }}{% endif %}&priority={{ current_priority }}&search={{ current_search }}" 
+                           class="filter-btn {% if current_status == 'overdue' %}active{% endif %}">
+                            <i class="bi bi-exclamation-triangle me-1"></i>En retard
+                        </a>
+                    </div>
+                    
+                    <!-- Filtre Priorité -->
+                    <div class="dropdown ms-auto">
+                        <button class="filter-btn dropdown-toggle" data-bs-toggle="dropdown">
+                            <i class="bi bi-flag me-1"></i>
+                            {% if current_priority %}{{ current_priority|title }}{% else %}Priorité{% endif %}
+                        </button>
+                        <ul class="dropdown-menu dropdown-menu-end shadow border-0">
+                            <li><a class="dropdown-item" href="?status={{ current_status }}{% if current_category %}&category={{ current_category }}{% endif %}&search={{ current_search }}">Toutes</a></li>
+                            <li><hr class="dropdown-divider"></li>
+                            <li><a class="dropdown-item d-flex align-items-center" href="?status={{ current_status }}{% if current_category %}&category={{ current_category }}{% endif %}&priority=high&search={{ current_search }}">
+                                <span class="badge bg-danger me-2">●</span> Haute
+                            </a></li>
+                            <li><a class="dropdown-item d-flex align-items-center" href="?status={{ current_status }}{% if current_category %}&category={{ current_category }}{% endif %}&priority=medium&search={{ current_search }}">
+                                <span class="badge bg-warning me-2">●</span> Moyenne
+                            </a></li>
+                            <li><a class="dropdown-item d-flex align-items-center" href="?status={{ current_status }}{% if current_category %}&category={{ current_category }}{% endif %}&priority=low&search={{ current_search }}">
+                                <span class="badge bg-success me-2">●</span> Basse
+                            </a></li>
+                        </ul>
+                    </div>
+                    
+                    <!-- Recherche -->
+                    <form class="d-flex" method="get">
+                        {% if current_status %}<input type="hidden" name="status" value="{{ current_status }}">{% endif %}
+                        {% if current_category %}<input type="hidden" name="category" value="{{ current_category }}">{% endif %}
+                        {% if current_priority %}<input type="hidden" name="priority" value="{{ current_priority }}">{% endif %}
+                        <div class="input-group input-group-sm">
+                            <input type="text" name="search" class="form-control border-0 bg-light" 
+                                   placeholder="Rechercher..." value="{{ current_search }}">
+                            <button type="submit" class="btn btn-light border-0">
+                                <i class="bi bi-search"></i>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <!-- Liste des tâches -->
+            <div class="tasks-container">
+                {% if tasks %}
+                    {% for task in tasks %}
+                    <div class="task-item priority-{{ task.priority }} {% if task.done %}done{% endif %}" 
+                         data-task-id="{{ task.pk }}"
+                         style="animation-delay: {{ forloop.counter0|stringformat:'s' }}0ms;">
+                        
+                        <!-- Checkbox -->
+                        <div class="task-checkbox {% if task.done %}checked{% endif %}" onclick="toggleTask({{ task.pk }})">
+                            {% if task.done %}
+                            <i class="bi bi-check"></i>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Contenu -->
+                        <div class="task-content">
+                            <div class="task-title">{{ task.title }}</div>
+                            <div class="task-meta">
+                                {% if task.category %}
+                                <span class="category-badge" style="background: {{ task.category.color }}20; color: {{ task.category.color }};">
+                                    <i class="bi bi-{{ task.category.icon }}"></i>
+                                    {{ task.category.name }}
+                                </span>
+                                {% endif %}
+                                
+                                <span class="priority-badge {{ task.priority }}">
+                                    <i class="bi bi-flag-fill"></i>
+                                    {{ task.get_priority_display }}
+                                </span>
+                                
+                                {% if task.due_date %}
+                                <span class="{% if task.is_overdue %}text-danger{% endif %}">
+                                    <i class="bi bi-calendar"></i>
+                                    {{ task.due_date|date:"d/m/Y" }}
+                                    {% if task.is_overdue %}<i class="bi bi-exclamation-triangle ms-1"></i>{% endif %}
+                                </span>
+                                {% endif %}
+                                
+                                <span>
+                                    <i class="bi bi-clock"></i>
+                                    {{ task.created_at|date:"d/m/Y" }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <!-- Actions -->
+                        <div class="task-actions">
+                            <a href="{% url 'task_edit' task.pk %}" class="btn btn-light" title="Modifier">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <button class="btn btn-light text-danger" onclick="deleteTask({{ task.pk }})" title="Supprimer">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <div class="empty-state animate__animated animate__fadeIn">
+                        <i class="bi bi-inbox"></i>
+                        <h5>Aucune tâche</h5>
+                        <p class="mb-3">
+                            {% if current_status or current_priority or current_search %}
+                                Aucun résultat avec ces filtres
+                            {% else %}
+                                Commencez par créer votre première tâche !
+                            {% endif %}
+                        </p>
+                        {% if current_status or current_priority or current_search %}
+                        <a href="{% url 'task_list' %}" class="btn btn-outline-primary">
+                            <i class="bi bi-x-lg me-1"></i> Effacer les filtres
+                        </a>
+                        {% else %}
+                        <a href="{% url 'task_add' %}" class="btn btn-primary">
+                            <i class="bi bi-plus-lg me-1"></i> Créer une tâche
+                        </a>
+                        {% endif %}
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Quick add form
+    document.getElementById('quick-add-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const form = e.target;
+        const title = form.querySelector('input[name="title"]').value;
+        
+        fetch('{% url "task_quick_add" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'X-CSRFToken': csrftoken
+            },
+            body: 'title=' + encodeURIComponent(title)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                location.reload();
+            }
+        });
+    });
+    
+    // Toggle task
+    function toggleTask(taskId) {
+        fetch('/tasks/' + taskId + '/toggle/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const taskItem = document.querySelector(`[data-task-id="${taskId}"]`);
+                const checkbox = taskItem.querySelector('.task-checkbox');
+                
+                if (data.done) {
+                    taskItem.classList.add('done');
+                    checkbox.classList.add('checked');
+                    checkbox.innerHTML = '<i class="bi bi-check"></i>';
+                } else {
+                    taskItem.classList.remove('done');
+                    checkbox.classList.remove('checked');
+                    checkbox.innerHTML = '';
+                }
+                
+                // Animate
+                taskItem.style.transform = 'scale(0.98)';
+                setTimeout(() => taskItem.style.transform = '', 150);
+            }
+        });
+    }
+    
+    // Delete task
+    function deleteTask(taskId) {
+        if (!confirm('Supprimer cette tâche ?')) return;
+        
+        fetch('/tasks/' + taskId + '/delete/', {
+            method: 'POST',
+            headers: {
+                'X-CSRFToken': csrftoken,
+                'X-Requested-With': 'XMLHttpRequest'
+            }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const taskItem = document.querySelector(`[data-task-id="${taskId}"]`);
+                taskItem.classList.add('animate__animated', 'animate__fadeOutRight');
+                setTimeout(() => taskItem.remove(), 500);
+            }
+        });
+    }
+</script>
+{% endblock %}

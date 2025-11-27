@@ -1,0 +1,4 @@
+Django>=4.2,<5.0
+mozilla-django-oidc>=4.0.0
+python-jose>=3.3.0
+requests>=2.31.0

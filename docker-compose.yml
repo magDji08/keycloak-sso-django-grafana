@@ -1,0 +1,75 @@
+version: '3.8'
+
+services:
+  # ============================================
+  # KEYCLOAK - Serveur d'authentification SSO
+  # ============================================
+  keycloak:
+    image: quay.io/keycloak/keycloak:22.0
+    container_name: keycloak
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+    ports:
+      - "8080:8080"
+    command:
+      - start-dev
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    networks:
+      - sso-network
+
+  # ============================================
+  # GRAFANA - 2ème application avec SSO
+  # ============================================
+  grafana:
+    image: grafana/grafana:10.2.0
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    extra_hosts:
+      - "localhost:host-gateway"
+    environment:
+      # Configuration générale
+      - GF_SERVER_ROOT_URL=http://localhost:3000
+      - GF_SERVER_DOMAIN=localhost
+      
+      # Désactiver le login par défaut pour forcer SSO
+      - GF_AUTH_DISABLE_LOGIN_FORM=false
+      - GF_AUTH_DISABLE_SIGNOUT_MENU=false
+      
+      # Configuration OAuth2/OIDC avec Keycloak
+      - GF_AUTH_GENERIC_OAUTH_ENABLED=true
+      - GF_AUTH_GENERIC_OAUTH_NAME=Keycloak
+      - GF_AUTH_GENERIC_OAUTH_ALLOW_SIGN_UP=true
+      - GF_AUTH_GENERIC_OAUTH_CLIENT_ID=grafana
+      - GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET=fxURHlZE80fyDIAm1emvmBS8sMgIRpBA
+      - GF_AUTH_GENERIC_OAUTH_SCOPES=openid profile email
+      # URLs - toutes doivent utiliser localhost:8080 (même URL pour navigateur ET serveur)
+      - GF_AUTH_GENERIC_OAUTH_AUTH_URL=http://localhost:8080/realms/taskmanager/protocol/openid-connect/auth
+      - GF_AUTH_GENERIC_OAUTH_TOKEN_URL=http://localhost:8080/realms/taskmanager/protocol/openid-connect/token
+      - GF_AUTH_GENERIC_OAUTH_API_URL=http://localhost:8080/realms/taskmanager/protocol/openid-connect/userinfo
+      - GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH=contains(realm_access.roles[*], 'admin') && 'Admin' || contains(realm_access.roles[*], 'editor') && 'Editor' || 'Viewer'
+      # Important: permettre TLS skip pour dev local
+      - GF_AUTH_GENERIC_OAUTH_TLS_SKIP_VERIFY_INSECURE=true
+      
+      # Signout
+      - GF_AUTH_SIGNOUT_REDIRECT_URL=http://localhost:8080/realms/taskmanager/protocol/openid-connect/logout?client_id=grafana&post_logout_redirect_uri=http://localhost:3000/login
+      
+      # Auto login (optionnel - décommenter pour forcer SSO)
+      # - GF_AUTH_OAUTH_AUTO_LOGIN=true
+      
+    volumes:
+      - grafana_data:/var/lib/grafana
+    networks:
+      - sso-network
+    depends_on:
+      - keycloak
+
+volumes:
+  keycloak_data:
+  grafana_data:
+
+networks:
+  sso-network:
+    driver: bridge

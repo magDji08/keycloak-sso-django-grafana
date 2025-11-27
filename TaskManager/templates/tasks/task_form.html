@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ action }} une Tâche - TaskManager{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-lg-7">
+            <div class="card animate__animated animate__fadeInUp">
+                <div class="card-header d-flex align-items-center gap-3">
+                    <div class="icon-circle bg-primary-subtle text-primary">
+                        <i class="bi bi-{% if action == 'Modifier' %}pencil{% else %}plus-lg{% endif %}"></i>
+                    </div>
+                    <div>
+                        <h5 class="mb-0">{{ action }} une Tâche</h5>
+                        <small class="text-muted">Remplissez les informations ci-dessous</small>
+                    </div>
+                </div>
+                <div class="card-body p-4">
+                    <form method="post">
+                        {% csrf_token %}
+                        
+                        <!-- Titre -->
+                        <div class="mb-4">
+                            <label for="id_title" class="form-label fw-semibold">
+                                <i class="bi bi-type me-1"></i>{{ form.title.label }}
+                            </label>
+                            <input type="text" name="title" id="id_title" 
+                                   class="form-control form-control-lg {% if form.title.errors %}is-invalid{% endif %}"
+                                   placeholder="Ex: Préparer la réunion de projet..."
+                                   value="{{ form.title.value|default:'' }}">
+                            {% if form.title.errors %}
+                            <div class="invalid-feedback">
+                                {% for error in form.title.errors %}{{ error }}{% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Description -->
+                        <div class="mb-4">
+                            <label for="id_description" class="form-label fw-semibold">
+                                <i class="bi bi-text-paragraph me-1"></i>Description
+                            </label>
+                            <textarea name="description" id="id_description" rows="3"
+                                      class="form-control {% if form.description.errors %}is-invalid{% endif %}"
+                                      placeholder="Décrivez votre tâche en détail...">{{ form.description.value|default:'' }}</textarea>
+                        </div>
+                        
+                        <div class="row mb-4">
+                            <!-- Catégorie -->
+                            <div class="col-md-6 mb-3 mb-md-0">
+                                <label for="id_category" class="form-label fw-semibold">
+                                    <i class="bi bi-folder me-1"></i>Catégorie
+                                </label>
+                                <select name="category" id="id_category" class="form-select">
+                                    <option value="">-- Sans catégorie --</option>
+                                    {% for category in form.category.field.queryset %}
+                                    <option value="{{ category.pk }}" 
+                                            {% if form.category.value == category.pk|stringformat:'s' %}selected{% endif %}
+                                            data-color="{{ category.color }}" data-icon="{{ category.icon }}">
+                                        {{ category.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            
+                            <!-- Priorité -->
+                            <div class="col-md-6">
+                                <label class="form-label fw-semibold">
+                                    <i class="bi bi-flag me-1"></i>Priorité
+                                </label>
+                                <div class="d-flex gap-2">
+                                    <input type="radio" class="btn-check" name="priority" id="priority-low" value="low"
+                                           {% if form.priority.value == 'low' or not form.priority.value %}checked{% endif %}>
+                                    <label class="btn btn-outline-success flex-fill" for="priority-low">
+                                        <i class="bi bi-flag"></i> Basse
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="priority" id="priority-medium" value="medium"
+                                           {% if form.priority.value == 'medium' %}checked{% endif %}>
+                                    <label class="btn btn-outline-warning flex-fill" for="priority-medium">
+                                        <i class="bi bi-flag-fill"></i> Moyenne
+                                    </label>
+                                    
+                                    <input type="radio" class="btn-check" name="priority" id="priority-high" value="high"
+                                           {% if form.priority.value == 'high' %}checked{% endif %}>
+                                    <label class="btn btn-outline-danger flex-fill" for="priority-high">
+                                        <i class="bi bi-exclamation-triangle"></i> Haute
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Date d'échéance -->
+                        <div class="mb-4">
+                            <label for="id_due_date" class="form-label fw-semibold">
+                                <i class="bi bi-calendar-event me-1"></i>Date d'échéance
+                            </label>
+                            <input type="date" name="due_date" id="id_due_date" 
+                                   class="form-control"
+                                   value="{{ form.due_date.value|date:'Y-m-d'|default:'' }}">
+                            <small class="text-muted">Optionnel - pour suivre vos délais</small>
+                        </div>
+                        
+                        <!-- Statut (pour modification) -->
+                        {% if action == 'Modifier' %}
+                        <div class="mb-4">
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" role="switch" 
+                                       name="done" id="id_done" {% if form.done.value %}checked{% endif %}>
+                                <label class="form-check-label" for="id_done">
+                                    <i class="bi bi-check2-circle me-1"></i>
+                                    Marquer comme terminée
+                                </label>
+                            </div>
+                        </div>
+                        {% endif %}
+
+                        <!-- Boutons -->
+                        <div class="d-flex justify-content-between pt-3 border-top">
+                            <a href="{% url 'task_list' %}" class="btn btn-light">
+                                <i class="bi bi-arrow-left me-1"></i> Annuler
+                            </a>
+                            <button type="submit" class="btn btn-primary btn-lg">
+                                <i class="bi bi-check-lg me-1"></i> {{ action }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+    .icon-circle {
+        width: 48px;
+        height: 48px;
+        border-radius: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+    
+    .btn-check:checked + .btn-outline-success {
+        background: #22c55e !important;
+        border-color: #22c55e !important;
+        color: white !important;
+    }
+    
+    .btn-check:checked + .btn-outline-warning {
+        background: #f59e0b !important;
+        border-color: #f59e0b !important;
+        color: white !important;
+    }
+    
+    .btn-check:checked + .btn-outline-danger {
+        background: #ef4444 !important;
+        border-color: #ef4444 !important;
+        color: white !important;
+    }
+    
+    .form-switch .form-check-input {
+        width: 3rem;
+        height: 1.5rem;
+    }
+    
+    .form-switch .form-check-input:checked {
+        background-color: #22c55e;
+        border-color: #22c55e;
+    }
+</style>
+{% endblock %}

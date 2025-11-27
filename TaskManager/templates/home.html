@@ -1,0 +1,251 @@
+{% extends 'base.html' %}
+
+{% block title %}Accueil - TaskManager{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section text-center">
+    <div class="container hero-content">
+        <div class="animate__animated animate__fadeInDown">
+            <span class="badge bg-white text-primary px-3 py-2 mb-4 rounded-pill">
+                <i class="bi bi-shield-check me-1"></i> Authentification Keycloak SSO
+            </span>
+        </div>
+        <h1 class="display-3 fw-bold mb-4 animate__animated animate__fadeInUp">
+            TaskManager
+        </h1>
+        <p class="lead mb-5 opacity-90 animate__animated animate__fadeInUp animate__delay-1s" style="max-width: 600px; margin: 0 auto;">
+            Gérez vos tâches efficacement avec une interface moderne et une authentification sécurisée
+        </p>
+        <div class="animate__animated animate__fadeInUp animate__delay-1s">
+            {% if user.is_authenticated %}
+            <a href="{% url 'task_list' %}" class="btn btn-light btn-lg px-5 me-2">
+                <i class="bi bi-list-check me-2"></i>Mes tâches
+            </a>
+            <a href="{% url 'task_add' %}" class="btn btn-outline-light btn-lg px-4">
+                <i class="bi bi-plus-lg me-2"></i>Nouvelle tâche
+            </a>
+            {% else %}
+            <a href="{% url 'oidc_authentication_init' %}" class="btn btn-light btn-lg px-5">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter avec Keycloak
+            </a>
+            {% endif %}
+        </div>
+        
+        {% if user.is_authenticated %}
+        <div class="mt-5 animate__animated animate__fadeIn animate__delay-2s">
+            <p class="mb-2 opacity-75">
+                <i class="bi bi-person-check me-1"></i> Connecté en tant que <strong>{{ user.username }}</strong>
+            </p>
+        </div>
+        {% endif %}
+    </div>
+</section>
+
+<!-- Stats Section (if authenticated) -->
+{% if user.is_authenticated %}
+<section class="py-5" style="margin-top: -60px;">
+    <div class="container">
+        <div class="row g-4 justify-content-center">
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card animate__animated animate__fadeInUp">
+                    <div class="stat-icon" style="background: rgba(99, 102, 241, 0.1); color: #6366f1;">
+                        <i class="bi bi-list-task"></i>
+                    </div>
+                    <div class="stat-number">{{ total_tasks|default:0 }}</div>
+                    <div class="stat-label">Total tâches</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card animate__animated animate__fadeInUp stagger-1">
+                    <div class="stat-icon" style="background: rgba(34, 197, 94, 0.1); color: #22c55e;">
+                        <i class="bi bi-check-circle"></i>
+                    </div>
+                    <div class="stat-number text-success">{{ completed_tasks|default:0 }}</div>
+                    <div class="stat-label">Terminées</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card animate__animated animate__fadeInUp stagger-2">
+                    <div class="stat-icon" style="background: rgba(245, 158, 11, 0.1); color: #f59e0b;">
+                        <i class="bi bi-hourglass-split"></i>
+                    </div>
+                    <div class="stat-number text-warning">{{ pending_tasks|default:0 }}</div>
+                    <div class="stat-label">En cours</div>
+                </div>
+            </div>
+            <div class="col-md-3 col-sm-6">
+                <div class="stat-card animate__animated animate__fadeInUp stagger-3">
+                    <div class="stat-icon" style="background: rgba(168, 85, 247, 0.1); color: #a855f7;">
+                        <i class="bi bi-folder"></i>
+                    </div>
+                    <div class="stat-number" style="color: #a855f7;">{{ categories_count|default:0 }}</div>
+                    <div class="stat-label">Catégories</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+
+<!-- Features Section -->
+<section class="py-5 {% if not user.is_authenticated %}mt-0{% endif %}">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Fonctionnalités</h2>
+            <p class="text-muted">Une application complète pour gérer vos tâches au quotidien</p>
+        </div>
+        <div class="row g-4">
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 text-center p-4 animate__animated animate__fadeInUp">
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-shield-lock"></i>
+                    </div>
+                    <h5 class="fw-semibold">Authentification SSO</h5>
+                    <p class="text-muted mb-0">
+                        Connectez-vous une seule fois via Keycloak. 
+                        Session sécurisée et partagée.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 text-center p-4 animate__animated animate__fadeInUp stagger-1">
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-folder2"></i>
+                    </div>
+                    <h5 class="fw-semibold">Catégories</h5>
+                    <p class="text-muted mb-0">
+                        Organisez vos tâches par catégories personnalisées avec couleurs et icônes.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 text-center p-4 animate__animated animate__fadeInUp stagger-2">
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-flag"></i>
+                    </div>
+                    <h5 class="fw-semibold">Priorités</h5>
+                    <p class="text-muted mb-0">
+                        Définissez l'urgence de vos tâches avec 3 niveaux de priorité.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 text-center p-4 animate__animated animate__fadeInUp stagger-3">
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-calendar-event"></i>
+                    </div>
+                    <h5 class="fw-semibold">Échéances</h5>
+                    <p class="text-muted mb-0">
+                        Suivez vos délais et identifiez les tâches en retard.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 text-center p-4 animate__animated animate__fadeInUp stagger-4">
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-funnel"></i>
+                    </div>
+                    <h5 class="fw-semibold">Filtres avancés</h5>
+                    <p class="text-muted mb-0">
+                        Filtrez par statut, catégorie, priorité ou recherchez par mot-clé.
+                    </p>
+                </div>
+            </div>
+            <div class="col-lg-4 col-md-6">
+                <div class="card h-100 text-center p-4 animate__animated animate__fadeInUp" style="animation-delay: 0.5s;">
+                    <div class="feature-icon mb-3">
+                        <i class="bi bi-lightning-charge"></i>
+                    </div>
+                    <h5 class="fw-semibold">Ajout rapide</h5>
+                    <p class="text-muted mb-0">
+                        Ajoutez des tâches instantanément sans quitter votre liste.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Architecture Section -->
+<section class="py-5 bg-white">
+    <div class="container">
+        <div class="text-center mb-5">
+            <h2 class="fw-bold">Architecture du Système</h2>
+            <p class="text-muted">Comment fonctionne l'authentification</p>
+        </div>
+        <div class="row justify-content-center">
+            <div class="col-lg-10">
+                <div class="card">
+                    <div class="card-body p-4">
+                        <div class="row text-center align-items-center">
+                            <div class="col-md-3 mb-3 mb-md-0">
+                                <div class="p-4 rounded-3" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%);">
+                                    <i class="bi bi-person-circle display-4 text-primary"></i>
+                                    <h6 class="mt-3 mb-0 fw-semibold">Utilisateur</h6>
+                                </div>
+                            </div>
+                            <div class="col-md-1 d-none d-md-flex align-items-center justify-content-center">
+                                <i class="bi bi-arrow-right display-6 text-muted"></i>
+                            </div>
+                            <div class="col-md-3 mb-3 mb-md-0">
+                                <div class="p-4 rounded-3 text-white" style="background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);">
+                                    <i class="bi bi-box display-4"></i>
+                                    <h6 class="mt-3 mb-0 fw-semibold">Django App</h6>
+                                    <small class="opacity-75">Port 8000</small>
+                                </div>
+                            </div>
+                            <div class="col-md-1 d-none d-md-flex align-items-center justify-content-center">
+                                <i class="bi bi-arrow-left-right display-6 text-muted"></i>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="p-4 rounded-3 text-white" style="background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);">
+                                    <i class="bi bi-shield-lock display-4"></i>
+                                    <h6 class="mt-3 mb-0 fw-semibold">Keycloak</h6>
+                                    <small class="opacity-75">Port 8080</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="mt-4 pt-4 border-top">
+                            <h6 class="fw-semibold mb-3"><i class="bi bi-arrow-repeat me-2"></i>Flux d'authentification OpenID Connect</h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <ol class="mb-0 ps-3">
+                                        <li class="mb-2">L'utilisateur accède à une page protégée</li>
+                                        <li class="mb-2">Django redirige vers Keycloak</li>
+                                        <li class="mb-2">Authentification sur Keycloak</li>
+                                    </ol>
+                                </div>
+                                <div class="col-md-6">
+                                    <ol start="4" class="mb-0 ps-3">
+                                        <li class="mb-2">Keycloak renvoie un code d'autorisation</li>
+                                        <li class="mb-2">Django échange le code contre un token JWT</li>
+                                        <li class="mb-2">Session créée, accès autorisé</li>
+                                    </ol>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- CTA Section -->
+{% if not user.is_authenticated %}
+<section class="py-5">
+    <div class="container">
+        <div class="card text-center p-5" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+            <div class="card-body text-white">
+                <h3 class="fw-bold mb-3">Prêt à commencer ?</h3>
+                <p class="mb-4 opacity-90">Connectez-vous avec votre compte Keycloak pour accéder à vos tâches</p>
+                <a href="{% url 'oidc_authentication_init' %}" class="btn btn-light btn-lg px-5">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Se connecter maintenant
+                </a>
+            </div>
+        </div>
+    </div>
+</section>
+{% endif %}
+{% endblock %}
